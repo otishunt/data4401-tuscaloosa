@@ -1,0 +1,9 @@
+{
+  "best_features": "cls",
+  "best_head": "logreg",
+  "cv_acc": 0.9223367697594503,
+  "cv_auc": 0.976798187130668,
+  "best_params": {
+    "logisticregression__C": 0.1
+  }
+}
