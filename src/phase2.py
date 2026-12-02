@@ -67,13 +67,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--make-template", action="store_true")
     ap.add_argument("--run", help="output folder from train.py")
+    ap.add_argument("--labels", default=str(ROOT / "labeled_data.csv"), help="hand-label CSV")
     args = ap.parse_args()
     if args.make_template:
         return make_template()
 
-    lab = pd.read_csv(LABELS)
+    lab = pd.read_csv(args.labels)
+    if "image" not in lab.columns:  # teammate format: image_id like "Kelly/Kelly-Image68.png"
+        lab = lab.rename(columns={"image_id": "image"})
+    # match data/ naming: lowercase folder + filename
+    lab["image"] = lab["image"].map(lambda s: "/".join([s.split("/")[0].lower(), s.split("/")[-1]]))
     oof = pd.read_csv(f"{args.run}/oof_predictions.csv")
-    feats = [c for c in lab.columns if c not in {"image", "labeler"}]
+    feats = [c for c in lab.columns
+             if c not in {"image", "labeler", "author"} and pd.api.types.is_numeric_dtype(lab[c])]
+    missing = set(oof["image"]) - set(lab["image"])
+    if missing:
+        print(f"warning: {len(missing)} training photos have no labels, e.g. {sorted(missing)[:3]}")
     df = oof.merge(lab, on="image", how="inner")
     df = df.dropna(subset=feats)
     print(f"{len(df)} photos with complete labels, {len(feats)} features")
