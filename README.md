@@ -39,29 +39,29 @@ DINOv3 weights on Hugging Face are **gated**:
 Copy the Dropbox folders in (git ignores the `data/` folder):
 
 ```
-data/alex/       ~200 photos by Alex
-data/kelly/      ~200 photos by Kelly
+data/alex/       256 photos by Alex
+data/kelly/      229 photos by Kelly
 data/holdout1/   20 unlabeled
-data/holdout2/   24 unlabeled
+data/holdout2/   46 unlabeled (TestSet03)
 ```
 
 ## Run
 
 ```bash
-# 1. embed (ViT-B/16 at 448px takes a few minutes on an M-series Mac; vitl16 is slower and usually a bit better)
-python src/extract_features.py --model vitb16 --size 448
-python src/extract_features.py --model vitl16 --size 448     # optional, for comparison
+# 1. embed (ViT-B/16 at 224px takes a few minutes on an M-series Mac; vitl16 is slower and usually a bit better)
+python src/extract_features.py --model vitb16 --size 224
+python src/extract_features.py --model vitl16 --size 224     # optional, for comparison
 
-# 2. classify: prints CV accuracy/AUC per config and writes outputs/vitb16_448/
-python src/train.py --features features/vitb16_448.npz
+# 2. classify: prints CV accuracy/AUC per config and writes outputs/vitb16_224/
+python src/train.py --features features/vitb16_224.npz
 
-# 3. heatmaps of the most confident and misclassified photos -> outputs/vitb16_448/heatmaps/
-python src/heatmaps.py --run outputs/vitb16_448
+# 3. heatmaps of the most confident and misclassified photos -> outputs/vitb16_224/heatmaps/
+python src/heatmaps.py --run outputs/vitb16_224
 
 # 4. Phase 2
 python src/phase2.py --make-template          # -> labels/feature_labels.csv (shuffled, blank)
 #    ...hand-label it...
-python src/phase2.py --run outputs/vitb16_448
+python src/phase2.py --run outputs/vitb16_224
 ```
 
 ### Outputs (`outputs/<model>_<size>/`)

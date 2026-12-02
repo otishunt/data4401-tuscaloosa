@@ -2,7 +2,7 @@
 
   1. --make-template   writes labels/feature_labels.csv (one row per training photo, features blank)
   2. (hand-label it)
-  3. python src/phase2.py --run outputs/vitb16_448
+  3. python src/phase2.py --run outputs/vitb16_224
 
 Analyses:
   a) Per feature: how common it is for each author, and mean P(Kelly) with vs. without it

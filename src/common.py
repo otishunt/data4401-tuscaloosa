@@ -62,12 +62,16 @@ def load_rgb(path: Path, exif_transpose: bool = True) -> Image.Image:
     return Image.fromarray(np.asarray(im))  # fresh image with no info/EXIF attached
 
 
-def square_crops(im: Image.Image, n: int = 3) -> list[Image.Image]:
-    """Square crops along the long side.
+BASE_RES = 160  # below the smallest short side in the data (169px)
+
+
+def square_crops(im: Image.Image, n: int = 3, base: int = BASE_RES) -> list[Image.Image]:
+    """Square crops along the long side, each resampled to base x base.
 
     Every crop is square, so the model never sees the aspect ratio (the spec forbids
-    using it as a device proxy). With n=3 we take start/middle/end so that edge
-    content isn't lost.
+    using it as a device proxy). Resampling to one common resolution stops the original
+    size leaking through as blur: in this dataset 225px-wide crops are mostly Kelly and
+    300px ones mostly Alex. With n=3 we take start/middle/end so edge content isn't lost.
     """
     w, h = im.size
     s = min(w, h)
@@ -77,7 +81,7 @@ def square_crops(im: Image.Image, n: int = 3) -> list[Image.Image]:
         span = max(w, h) - s
         steps = np.linspace(0, span, n).round().astype(int)
         offs = [(int(o), 0) if w > h else (0, int(o)) for o in steps]
-    return [im.crop((x, y, x + s, y + s)) for x, y in offs]
+    return [im.crop((x, y, x + s, y + s)).resize((base, base), Image.LANCZOS) for x, y in offs]
 
 
 def to_tensor(im: Image.Image, size: int) -> torch.Tensor:

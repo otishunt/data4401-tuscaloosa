@@ -6,8 +6,8 @@ lowers it, so the region looks like a Kelly photo. Blue means it looks like Alex
 The method works for any head (logreg or SVM).
 
 Usage:
-  python src/heatmaps.py --run outputs/vitb16_448 --n 12          # most confident + misclassified
-  python src/heatmaps.py --run outputs/vitb16_448 --images alex/IMG_001.jpg kelly/IMG_9.jpg
+  python src/heatmaps.py --run outputs/vitb16_224 --n 12          # most confident + misclassified
+  python src/heatmaps.py --run outputs/vitb16_224 --images alex/IMG_001.jpg kelly/IMG_9.jpg
 """
 from __future__ import annotations
 

@@ -6,7 +6,7 @@ across views. Per image we store:
   patch - mean of patch tokens
 
 Usage:
-  python src/extract_features.py --model vitb16 --size 448
+  python src/extract_features.py --model vitb16 --size 224
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from common import (DATA, FEATURES, SPLITS, device, dinov3_tokens, list_images, 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="vitb16", help="vits16|vitb16|vitl16|vith16 or a HF repo id")
-    ap.add_argument("--size", type=int, default=448, help="square input side (multiple of 16)")
+    ap.add_argument("--size", type=int, default=224, help="square input side (multiple of 16)")
     ap.add_argument("--crops", type=int, default=3, help="square crops along the long side")
     ap.add_argument("--no-flip", action="store_true")
     ap.add_argument("--no-exif-transpose", action="store_true")

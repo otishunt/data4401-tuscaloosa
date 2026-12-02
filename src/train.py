@@ -7,7 +7,7 @@
 - Refits the best configuration on all labeled photos and predicts both holdout sets.
 
 Usage:
-  python src/train.py --features features/vitb16_448.npz
+  python src/train.py --features features/vitb16_224.npz
 """
 from __future__ import annotations
 
