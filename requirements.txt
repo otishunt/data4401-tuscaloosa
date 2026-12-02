@@ -1,0 +1,9 @@
+torch>=2.3
+transformers>=4.56   # first release with DINOv3
+huggingface_hub
+scikit-learn
+pandas
+numpy
+pillow
+matplotlib
+pillow-heif          # only needed if any photos are .HEIC

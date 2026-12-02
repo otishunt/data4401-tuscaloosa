@@ -1,0 +1,9 @@
+# images are shared via Dropbox; keep them out of git
+data/**
+!data/*/
+!data/*/.gitkeep
+features/
+outputs/heatmaps/
+__pycache__/
+.DS_Store
+.ipynb_checkpoints/
