@@ -10,8 +10,9 @@ as a frozen feature extractor. On top of its embeddings we fit a regularized log
 
 - **Pixels only.** Every image is cut into **square crops** before the model sees it, so aspect ratio
   (a device proxy, banned by the spec) can't leak in. Metadata is dropped as soon as the file is decoded.
-  - One judgement call: EXIF *orientation* is applied so photos are upright (`--no-exif-transpose` turns this off).
-    The holdout images were re-saved, so they are probably already upright.
+  - Each crop is resampled to a common 160 px first, so the original resolution can't leak through as blur.
+  - Every photo is reduced to a dithered 256-colour palette, because all of Alex's palette-format files would
+    otherwise make "dithered → Alex" learnable. `src/audit_leakage.py` checks that file artifacts don't move predictions.
 - **Test-time averaging.** 3 square crops along the long side × horizontal flip = 6 views per photo, with embeddings averaged.
 - **Features.** CLS token, mean patch token, or both concatenated (`cls+patch`).
 - **Honest evaluation.** Nested CV: hyperparameters are tuned in an inner 5-fold loop, and repeated stratified 5-fold CV
@@ -49,19 +50,22 @@ data/holdout2/   46 unlabeled (TestSet03)
 
 ```bash
 # 1. embed (ViT-B/16 at 224px takes a few minutes on an M-series Mac; vitl16 is slower and usually a bit better)
-python src/extract_features.py --model vitb16 --size 224
-python src/extract_features.py --model vitl16 --size 224     # optional, for comparison
+python src/extract_features.py --model vitl16 --size 224     # -> features/vitl16_224_pal.npz
+python src/extract_features.py --model vitb16 --size 224     # optional, for comparison
 
-# 2. classify: prints CV accuracy/AUC per config and writes outputs/vitb16_224/
-python src/train.py --features features/vitb16_224.npz
+# 2. classify: prints CV accuracy/AUC per config and writes outputs/vitl16_224_pal/
+python src/train.py --features features/vitl16_224_pal.npz
 
-# 3. heatmaps of the most confident and misclassified photos -> outputs/vitb16_224/heatmaps/
-python src/heatmaps.py --run outputs/vitb16_224
+# 3. heatmaps of the most confident and misclassified photos -> outputs/vitl16_224_pal/heatmaps/
+python src/heatmaps.py --run outputs/vitl16_224_pal
 
-# 4. Phase 2
+# 4. leakage audit (~15 min): does changing only file artifacts move P(Kelly)?
+python src/audit_leakage.py --features features/vitl16_224_pal.npz
+
+# 5. Phase 2
 python src/phase2.py --make-template          # -> labels/feature_labels.csv (shuffled, blank)
 #    ...hand-label it...
-python src/phase2.py --run outputs/vitb16_224
+python src/phase2.py --run outputs/vitl16_224_pal
 ```
 
 ### Outputs (`outputs/<model>_<size>/`)

@@ -26,7 +26,8 @@ def main():
     ap.add_argument("--size", type=int, default=224, help="square input side (multiple of 16)")
     ap.add_argument("--crops", type=int, default=3, help="square crops along the long side")
     ap.add_argument("--no-flip", action="store_true")
-    ap.add_argument("--no-exif-transpose", action="store_true")
+    ap.add_argument("--no-palette-defense", action="store_true",
+                    help="skip palette quantization (leaks file format; for audits only)")
     args = ap.parse_args()
 
     dev = device()
@@ -40,7 +41,7 @@ def main():
         print(f"{split}: {len(paths)} images")
         for i, p in enumerate(paths):
             try:
-                im = load_rgb(p, exif_transpose=not args.no_exif_transpose)
+                im = load_rgb(p, palette_defense=not args.no_palette_defense)
             except Exception as e:  # unreadable file: report and skip
                 print(f"  !! skipping {p.name}: {e}")
                 continue
@@ -57,10 +58,12 @@ def main():
                 torch.mps.empty_cache()
 
     FEATURES.mkdir(exist_ok=True)
-    out = FEATURES / f"{args.model.split('/')[-1]}_{args.size}.npz"
+    tag = "" if args.no_palette_defense else "_pal"
+    out = FEATURES / f"{args.model.split('/')[-1]}_{args.size}{tag}.npz"
     np.savez(out, names=np.array(names), splits=np.array(splits), labels=np.array(labels),
              cls=np.stack(cls_l), patch=np.stack(patch_l),
-             meta=np.array([args.model, args.size, args.crops, int(not args.no_flip)], dtype=str))
+             meta=np.array([args.model, args.size, args.crops, int(not args.no_flip),
+                             int(not args.no_palette_defense)], dtype=str))
     print(f"saved {out}  ({len(names)} images, {time.time() - t0:.0f}s)")
 
 

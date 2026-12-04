@@ -47,19 +47,29 @@ def list_images(split: str) -> list[Path]:
     return sorted(p for p in d.rglob("*") if p.suffix.lower() in IMG_EXT)
 
 
-def load_rgb(path: Path, exif_transpose: bool = True) -> Image.Image:
-    """Load pixels only. Metadata is discarded immediately.
+def neutralize_palette(im: Image.Image) -> Image.Image:
+    """Reduce every photo to a dithered 256-colour palette.
 
-    exif_transpose: rotate so the image is upright as the photographer saw it.
-    This reads the orientation tag, but only to display the pixels correctly; it
-    is never a model input. The holdout images were re-saved, so their rotation is
-    probably already baked in. Turn this off if the instructors object.
+    The training files differ by author in format: all 78 palette (P-mode, <=256 colours,
+    dithered) files are Alex's, and Kelly's are all full-colour RGB. Dithering is visible in
+    the pixels, and the leakage audit (src/audit_leakage.py) showed the model learned
+    "dithered -> Alex". Quantizing *every* image makes this file artifact identical for both
+    authors, so it carries no information.
     """
-    im = Image.open(path)
-    if exif_transpose:
-        im = ImageOps.exif_transpose(im)
-    im = im.convert("RGB")
-    return Image.fromarray(np.asarray(im))  # fresh image with no info/EXIF attached
+    return im.quantize(256).convert("RGB")
+
+
+def load_rgb(path: Path, palette_defense: bool = True) -> Image.Image:
+    """Load pixels only: no EXIF, no orientation tag, no PNG chunks, no file mode.
+
+    The file is decoded to plain RGB values and rebuilt as a fresh image, so nothing but
+    pixel values goes on. (None of the provided PNGs carries EXIF; orientation is never read.)
+    RGBA files are all fully opaque, so dropping alpha loses nothing.
+    """
+    with Image.open(path) as f:
+        px = np.asarray(f.convert("RGB"))
+    im = Image.fromarray(px)  # fresh image: no info dict, no format, no metadata
+    return neutralize_palette(im) if palette_defense else im
 
 
 BASE_RES = 160  # below the smallest short side in the data (169px)

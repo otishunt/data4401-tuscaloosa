@@ -62,6 +62,7 @@ def main():
     clf, fs = bundle["model"], bundle["features"]
     meta = np.load(bundle["source"])["meta"]
     model_name, size = str(meta[0]), int(meta[1])
+    pal = len(meta) > 4 and meta[4] == "1"  # older feature files predate the palette defense
 
     if args.images:
         imgs = args.images
@@ -78,7 +79,7 @@ def main():
 
     os.makedirs(out, exist_ok=True)
     for rel in imgs:
-        crop = square_crops(load_rgb(DATA / rel), 1)[0].resize((size, size))
+        crop = square_crops(load_rgb(DATA / rel, palette_defense=pal), 1)[0].resize((size, size))
         p, heat = occlusion(model, clf, fs, crop, size, args.grid, dev)
         lim = max(abs(heat).max(), 1e-3)
         fig, ax = plt.subplots(1, 2, figsize=(9, 4.6))

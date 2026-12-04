@@ -1,0 +1,9 @@
+{
+  "best_features": "cls+patch",
+  "best_head": "svm",
+  "cv_acc": 0.893470790378007,
+  "cv_auc": 0.9588819667592046,
+  "best_params": {
+    "calibratedclassifiercv__estimator__C": 10
+  }
+}
