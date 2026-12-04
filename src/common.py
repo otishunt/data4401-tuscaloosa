@@ -47,7 +47,10 @@ def list_images(split: str) -> list[Path]:
     return sorted(p for p in d.rglob("*") if p.suffix.lower() in IMG_EXT)
 
 
-def neutralize_palette(im: Image.Image) -> Image.Image:
+PALETTE_COLORS = 64  # below every image's own colour count (min 88), so every image gets exactly this many
+
+
+def neutralize_palette(im: Image.Image, colors: int = PALETTE_COLORS) -> Image.Image:
     """Reduce every photo to a dithered 256-colour palette.
 
     The training files differ by author in format: all 78 palette (P-mode, <=256 colours,
@@ -55,8 +58,13 @@ def neutralize_palette(im: Image.Image) -> Image.Image:
     the pixels, and the leakage audit (src/audit_leakage.py) showed the model learned
     "dithered -> Alex". Quantizing *every* image makes this file artifact identical for both
     authors, so it carries no information.
+
+    The colour count is a file trace too: some of Alex's palette files were saved with
+    as few as 88 colours. With a 256 cap they'd stay below 256 while every Kelly photo
+    reaches 256. Quantizing to 64 (below every file's own count) gives every image
+    exactly 64 colours.
     """
-    return im.quantize(256).convert("RGB")
+    return im.quantize(colors).convert("RGB")
 
 
 def load_rgb(path: Path, palette_defense: bool = True) -> Image.Image:

@@ -16,7 +16,7 @@ import time
 import numpy as np
 import torch
 
-from common import (DATA, FEATURES, SPLITS, device, dinov3_tokens, list_images, load_dinov3,
+from common import (DATA, FEATURES, PALETTE_COLORS, SPLITS, device, dinov3_tokens, list_images, load_dinov3,
                     load_rgb, make_views)
 
 
@@ -58,7 +58,7 @@ def main():
                 torch.mps.empty_cache()
 
     FEATURES.mkdir(exist_ok=True)
-    tag = "" if args.no_palette_defense else "_pal"
+    tag = "" if args.no_palette_defense else f"_pal{PALETTE_COLORS}"
     out = FEATURES / f"{args.model.split('/')[-1]}_{args.size}{tag}.npz"
     np.savez(out, names=np.array(names), splits=np.array(splits), labels=np.array(labels),
              cls=np.stack(cls_l), patch=np.stack(patch_l),

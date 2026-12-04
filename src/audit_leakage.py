@@ -8,6 +8,7 @@ the cross-validated P(Kelly) moves. A content-only model should barely react.
 
 Variants (each applied to every training photo before the normal crop pipeline):
   quantize  - dithered 256-colour palette, as in Alex's P-mode files
+  quantize88 - dithered 88-colour palette, like Alex's lowest-colour file (tests colour count)
   short225  - downscale so the short side = 225 px
   short169  - downscale so the short side = 169 px
   jpeg70    - re-save as JPEG quality 70 (a different compression history)
@@ -34,6 +35,7 @@ from train import get_X, heads
 
 VARIANTS = {
     "quantize": lambda im: im.quantize(256).convert("RGB"),
+    "quantize88": lambda im: im.quantize(88).convert("RGB"),
     "short225": lambda im: shrink(im, 225),
     "short169": lambda im: shrink(im, 169),
     "jpeg70": lambda im: jpeg(im, 70),
