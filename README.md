@@ -4,26 +4,30 @@ Can we tell photos taken by Alex from photos taken by Kelly? See `DATA4401-Proje
 
 ## Approach
 
-**Phase 1: frozen DINOv3 + a small head.** With only about 400 labeled photos, fine-tuning a big network
-overfits. Instead we use [DINOv3](https://github.com/facebookresearch/dinov3) (Meta's self-supervised ViT, trained on 1.7B images)
-as a frozen feature extractor. On top of its embeddings we fit a regularized logistic regression or an RBF SVM.
+Phase 1: we have about 485 labeled photos, which is too few to fine-tune a large network without overfitting. Instead
+we use [DINOv3](https://github.com/facebookresearch/dinov3) (Meta's vision transformer, pretrained without labels on
+1.7 billion images) without changing its weights, and use it only to turn each photo into an embedding. We then fit a
+regularized logistic regression or an RBF SVM on the embeddings.
 
-- **Pixels only.** Every image is cut into **square crops** before the model sees it, so aspect ratio
-  (a device proxy, banned by the spec) can't leak in. Metadata is dropped as soon as the file is decoded.
-  - Each crop is resampled to a common 160 px first, so the original resolution can't leak through as blur.
-  - Every photo is reduced to a dithered 64-colour palette. All of the palette-format (dithered, ≤256-colour) files
-    are Alex's, so otherwise "dithered" or "few colours" → Alex would be learnable. 64 is below every file's own
-    colour count, so every image comes out with the same number of colours. `src/audit_leakage.py` checks that file artifacts don't move predictions.
-- **Test-time averaging.** 3 square crops along the long side × horizontal flip = 6 views per photo, with embeddings averaged.
-- **Features.** CLS token, mean patch token, or both concatenated (`cls+patch`).
-- **Honest evaluation.** Nested CV: hyperparameters are tuned in an inner 5-fold loop, and repeated stratified 5-fold CV
-  forms the outer loop. The out-of-fold P(Kelly) for every photo feeds Phase 2.
+- Using pixels only:
+  - Every image is cut into square crops before the model sees it, so aspect ratio (which the spec bans as a stand-in
+    for the camera) can't be used. Metadata is never read; each file is decoded straight to pixel values.
+  - Each crop is resized to 160 px first, so every photo is upscaled the same amount and the original resolution
+    doesn't show up as blur.
+  - Every photo is converted to a dithered 64-colour palette. All of the palette-format files (dithered, 256 colours or
+    fewer) are Alex's, so without this step the model could learn that dithered or low-colour images are Alex's.
+    Every file has more than 64 colours, so every image ends up with about the same number of colours.
+  - `src/audit_leakage.py` checks that changing only these file properties doesn't change the predictions.
+- Averaging views: 3 square crops along the long side, each also mirrored, gives 6 views per photo. We average their embeddings.
+- Embedding options: the CLS token, the average patch token, or both joined together (`cls+patch`).
+- Evaluation: nested cross-validation. Hyperparameters are tuned in an inner 5-fold loop, and the outer loop is
+  stratified 5-fold CV repeated 3 times. The out-of-fold P(Kelly) for each photo is used in Phase 2.
 
-**Phase 2:** hand-label at least 20 yes/no features (`labels/codebook.md`), then measure which ones track the model's
-P(Kelly), whether they predict the author on their own, and whether they add anything to DINOv3.
-Occlusion heatmaps show *where* in each photo the model is looking.
+Phase 2: hand-label at least 20 yes/no features (`labels/codebook.md`), then measure which ones are related to the
+model's P(Kelly), whether they predict the author on their own, and whether adding them to DINOv3 helps.
+Occlusion heatmaps show which parts of each photo the model relies on.
 
-**Phase 3:** `outputs/<run>/holdout2_predictions.csv` holds our P(Kelly) for each photo, ready to average with the other teams'.
+Phase 3: `outputs/<run>/holdout2_predictions.csv` has our P(Kelly) for each photo, so it can be averaged with other teams' predictions.
 
 ## Setup
 
