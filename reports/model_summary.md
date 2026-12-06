@@ -90,4 +90,4 @@ from the photos, so 89.0% is the honest one.
 | 19 | Alex | 0.43 |
 | 20 | Alex | 0.36 |
 
-*(Source: `outputs/vitl16_224_pal64/holdout1_predictions.csv`. If the team overrides any of the coin flips by eye, note it here.)*
+*(Source: `outputs/vitl16_224_pal64/holdout1_predictions.csv`. The team prediction equals the model's prediction for every image; we did not overrule any calls by eye, including the close ones.)*
